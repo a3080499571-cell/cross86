@@ -13,6 +13,7 @@ members = [
   "crates/code-cache-client",
   "crates/crosscheck",
   "crates/isa-tests",
+  "crates/android-smoke",
   "crates/runtime",
   "crates/windows-aarch64",
   "frontends/frontend-arm64ec",
