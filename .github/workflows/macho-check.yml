@@ -1,0 +1,19 @@
+name: macho-check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  macho-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Test frontend-macho
+        run: cargo test -p frontend-macho
+      - name: Inspect real x86_64 Mach-O fixture
+        run: cargo run -p frontend-macho --example inspect -- frontends/frontend-macho/testdata/min_x86.bin
