@@ -1,0 +1,47 @@
+name: android-check
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust with Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK
+        id: ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: false
+
+      - name: Configure Android linker
+        run: |
+          ndk="${{ steps.ndk.outputs.ndk-path }}"
+          echo "NDK=$ndk"
+          ls "$ndk/toolchains/llvm/prebuilt"
+          llvm="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "AR=$llvm/llvm-ar" >> "$GITHUB_ENV"
+          echo "CC_aarch64_linux_android=$llvm/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$llvm/aarch64-linux-android24-clang" >> "$GITHUB_ENV"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_AR=$llvm/llvm-ar" >> "$GITHUB_ENV"
+
+      - name: Build Android cdylib
+        run: cargo build -p android-smoke --target aarch64-linux-android --release
+
+      - name: Inspect output
+        run: |
+          so="target/aarch64-linux-android/release/libandroid_smoke.so"
+          ls -l "$so"
+          file "$so"
+          readelf -h "$so" | grep -E "Class|Machine|Type"
+          llvm-nm -D "$so" 2>/dev/null | grep cross86 || nm -D "$so" | grep cross86 || true
