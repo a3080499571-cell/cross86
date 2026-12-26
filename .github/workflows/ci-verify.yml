@@ -1,0 +1,41 @@
+name: ci-verify
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  arm64-tests:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install NASM
+        run: |
+          if ! command -v nasm >/dev/null 2>&1; then
+            sudo apt-get -o Acquire::Retries=5 -o Acquire::Languages=none update || true
+            sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends nasm
+          fi
+
+      - name: Rust version
+        run: rustc --version && cargo --version
+
+      - name: Check Linux frontend
+        run: cargo check -p frontend-linux --lib --tests
+
+      - name: Build loader-linux
+        run: cargo build -p frontend-linux --bin loader-linux
+
+      - name: Run Linux guest tests
+        run: bash frontends/frontend-linux/tests/run-guests.sh target/debug/loader-linux
+
+      - name: Run ARM64 runtime and ISA tests
+        run: |
+          cargo test -p runtime --lib
+          cargo test -p isa-tests --test isa_cases --test feature_cases --test fallback_cases --test x87_abi_canary
